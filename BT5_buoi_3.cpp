@@ -1,55 +1,134 @@
-#include "cNhanVienSX.h"
+#include <iostream>
 #include <vector>
-#include <algorithm>
+#include <cmath>
 
 using namespace std;
 
-int main() {
-    int n;
-    cout << "Nhap so luong nhan vien: ";
-    cin >> n;
+// =========================================================
+// ĐỊNH NGHĨA LỚP cDaThuc
+// =========================================================
+class cDaThuc {
+private:
+    int iBac;       // Bậc của đa thức
+    float* fHeSo;   // Mảng động chứa các hệ số a_n, a_{n-1}, ..., a_0
 
-    cNhanVienSX* ds = new cNhanVienSX[n];
-
-    // 1. Nhập danh sách
-    for (int i = 0; i < n; i++) {
-        cout << "\nNhap thong tin nhan vien thu " << i + 1 << ":\n";
-        ds[i].Nhap();
+public:
+    // Khởi tạo đa thức bậc 0
+    cDaThuc() {
+        iBac = 0;
+        fHeSo = new float[1];
+        fHeSo[0] = 0;
     }
 
-    // 2. Xuất danh sách
-    cout << "\nDANH SACH NHAN VIEN SAN XUAT:\n";
-    cout << left << setw(10) << "Ma NV" << setw(20) << "Ho Ten" << setw(15) << "Ngay Sinh" 
-         << setw(10) << "So SP" << setw(12) << "Don Gia" << setw(12) << "Luong" << endl;
-    for (int i = 0; i < n; i++) ds[i].Xuat();
-
-    // 3. Tính tổng lương
-    float tongLuong = 0;
-    for (int i = 0; i < n; i++) tongLuong += ds[i].GetLuong();
-    cout << "\nTong luong cong ty phai tra: " << fixed << setprecision(0) << tongLuong << endl;
-
-    // 4. Tìm nhân viên lương thấp nhất và tuổi cao nhất
-    cNhanVienSX* nvLuongThapNhat = &ds[0];
-    cNhanVienSX* nvTuoiCaoNhat = &ds[0];
-
-    for (int i = 1; i < n; i++) {
-        if (ds[i].GetLuong() < nvLuongThapNhat->GetLuong()) nvLuongThapNhat = &ds[i];
-        if (ds[i].GetTuoi() > nvTuoiCaoNhat->GetTuoi()) nvTuoiCaoNhat = &ds[i];
+    // Khởi tạo đa thức với bậc n cụ thể
+    cDaThuc(int n) {
+        iBac = n;
+        fHeSo = new float[iBac + 1];
+        for (int i = 0; i <= iBac; i++) fHeSo[i] = 0;
     }
 
-    cout << "Nhan vien co luong thap nhat: " << nvLuongThapNhat->GetHoTen() << endl;
-    cout << "Nhan vien co tuoi cao nhat: " << nvTuoiCaoNhat->GetHoTen() << endl;
-
-    // 5. Sắp xếp danh sách tăng dần theo lương
-    for (int i = 0; i < n - 1; i++) {
-        for (int j = i + 1; j < n; j++) {
-            if (ds[i].GetLuong() > ds[j].GetLuong()) swap(ds[i], ds[j]);
+    // Hàm hủy giải phóng bộ nhớ
+    ~cDaThuc() {
+        if (fHeSo != nullptr) {
+            delete[] fHeSo;
         }
     }
 
-    cout << "\nDanh sach sau khi sap xep tang dan theo luong:\n";
-    for (int i = 0; i < n; i++) ds[i].Xuat();
+    // Nhập đa thức
+    void Nhap() {
+        cout << "Nhap bac cua da thuc: ";
+        cin >> iBac;
+        if (fHeSo != nullptr) delete[] fHeSo;
+        fHeSo = new float[iBac + 1];
+        for (int i = iBac; i >= 0; i--) {
+            cout << "Nhap he so cho x^" << i << ": ";
+            cin >> fHeSo[i];
+        }
+    }
 
-    delete[] ds;
+    // Xuất đa thức
+    void Xuat() {
+        bool first = true;
+        for (int i = iBac; i >= 0; i--) {
+            if (fHeSo[i] == 0) continue;
+            
+            if (!first && fHeSo[i] > 0) cout << " + ";
+            if (fHeSo[i] < 0) cout << " - ";
+
+            float absVal = abs(fHeSo[i]);
+            if (absVal != 1 || i == 0) cout << absVal;
+            
+            if (i > 0) cout << "x";
+            if (i > 1) cout << "^" << i;
+            
+            first = false;
+        }
+        if (first) cout << "0";
+        cout << endl;
+    }
+
+    // Tính giá trị đa thức khi biết x
+    float TinhGiaTri(float x) {
+        float ketQua = 0;
+        for (int i = 0; i <= iBac; i++) {
+            ketQua += fHeSo[i] * pow(x, i);
+        }
+        return ketQua;
+    }
+
+    // Cộng hai đa thức
+    cDaThuc Cong(const cDaThuc& dt) {
+        int bacMax = max(iBac, dt.iBac);
+        cDaThuc ketQua(bacMax);
+        for (int i = 0; i <= bacMax; i++) {
+            float h1 = (i <= iBac) ? fHeSo[i] : 0;
+            float h2 = (i <= dt.iBac) ? dt.fHeSo[i] : 0;
+            ketQua.fHeSo[i] = h1 + h2;
+        }
+        return ketQua;
+    }
+
+    // Trừ hai đa thức
+    cDaThuc Tru(const cDaThuc& dt) {
+        int bacMax = max(iBac, dt.iBac);
+        cDaThuc ketQua(bacMax);
+        for (int i = 0; i <= bacMax; i++) {
+            float h1 = (i <= iBac) ? fHeSo[i] : 0;
+            float h2 = (i <= dt.iBac) ? dt.fHeSo[i] : 0;
+            ketQua.fHeSo[i] = h1 - h2;
+        }
+        return ketQua;
+    }
+};
+
+// =========================================================
+// CHƯƠNG TRÌNH CHÍNH (MAIN)
+// =========================================================
+int main() {
+    cDaThuc dt1, dt2;
+
+    cout << "--- Nhap da thuc thu nhat ---\n";
+    dt1.Nhap();
+    cout << "Da thuc 1: "; dt1.Xuat();
+
+    cout << "\n--- Nhap da thuc thu hai ---\n";
+    dt2.Nhap();
+    cout << "Da thuc 2: "; dt2.Xuat();
+
+    // Tính giá trị tại x
+    float x;
+    cout << "\nNhap gia tri x de tinh P(x) cho da thuc 1: ";
+    cin >> x;
+    cout << "Gia tri P(" << x << ") = " << dt1.TinhGiaTri(x) << endl;
+
+    // Phép toán cộng trừ
+    cDaThuc tong = dt1.Cong(dt2);
+    cout << "\nTong hai da thuc: ";
+    tong.Xuat();
+
+    cDaThuc hieu = dt1.Tru(dt2);
+    cout << "Hieu hai da thuc: ";
+    hieu.Xuat();
+    system("pause");
     return 0;
 }
